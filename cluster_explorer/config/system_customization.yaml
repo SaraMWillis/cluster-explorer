@@ -1,0 +1,43 @@
+node_types:
+    default: 
+        name: "Standard Nodes"
+    gpu_nodes:
+        name: "GPU Nodes"
+        sc_node_field: "gres"
+        sc_node_usage_field: "gres_used"
+        sc_node_format:
+            - "gpu:volta?(*)" 
+            - "gpu:nvidia_a100_80gb_pcie_3g.40gb?(*)"
+    high_memory:
+        name: "High Memory Nodes"
+        sc_node_field: "features"
+        sc_node_field_type: "set"
+        sc_node_format: "hi_mem"
+        sc_node_comparison: "in"
+job_settings:
+    gpu_field: "tres_per_node"
+    gpu_format:
+        - "gpu:volta?(*)" 
+        - "gpu:nvidia_a100_80gb_pcie_3g.40gb?(*)"
+        - "gres/gpu:volta?"
+        - "gres/gpu?"
+        - "gres/gpu:nvidia_a100_80gb_pcie_3g.40gb?"
+node_annotations: 
+    buy_in:
+        sc_field: "partitions"
+        sc_field_type: "set"
+        sc_comparison: "equals"
+        sc_format: 
+            - "high_priority"
+            - "windfall"
+        annotation: "+"
+        legend: "Buy-in nodes. Only accept high priority and windfall jobs."
+    gpu_buy_in:
+        sc_field: "partitions"
+        sc_field_type: "set"
+        sc_comparison: "equals"
+        "sc_format":
+            - "gpu_high_priority"
+            - "gpu_windfall"
+        annotation: "+"
+        legend: "Buy-in nodes. Only accept high priority and windfall jobs."
