@@ -5,14 +5,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cluster Explorer</title>
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/legend.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/metrics.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/node_display.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modal.css') }}">
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 
 <body>
 
-<header>
+<header class="page-header">
     <center>
     <h1>Cluster Explorer</h1>
     <p>University of Arizona Research Computing</p>
@@ -21,8 +25,8 @@
 
 <main>
 
-    <section class="dashboard">
-    <center>Filters</center>
+<section class="dashboard">
+    <strong><span style="color: var(--dashboard-header);">Filters</span></strong>
     
     <div class="dashboard-controls">
         <div class="dashboard-filter">
@@ -46,12 +50,160 @@
             >
         </div>
         <div class="dashboard-filter">
+            <input type="checkbox" id="show-matching-nodes">
             <label for="show-matching-nodes">
             Show only nodes with highlighted resources
             </label>
-        <input type="checkbox" id="show-matching-nodes">
+    
+        <label>
+        <input type="checkbox" id="hide-fully-utilized">
+        Hide fully utilized nodes
+        </label>
+        <label>
+            <input type="checkbox" id="hide-unavailable-nodes">
+            Hide down/draining nodes
+        </label>
+        </div>
+        
+    </div>
+    <div class="dashboard-info">
+        <div class="dashboard-info-section">
+            <h4>Resource Allocation Legend</h4>
+
+        <div class="legend-entries">
+        <div class="legend-entry">
+                <span class="legend-swatch cpu-other"></span>
+                <span>Resource Usage</span>
+        </div>
+
+        
+            <div class="legend-entry">
+                <span class="legend-swatch cpu-selected"></span>
+                <span>Resource usage matching filters</span>
+            </div>
+
+            <div class="legend-entry">
+                <span class="legend-swatch unallocated"></span>
+                <span>Unallocated resources</span>
+            </div>
+
+            <div class="legend-entry">
+                <span class="legend-swatch unavailable"></span>
+                <span>Down/draining node</span>
+            </div>
+        </div>
+        </div>
+        <div class="dashboard-info-section">
+            <h4>Node Annotations</h4>
+
+        <div class="reason-entries">
+            {% for a in system_customization.node_annotations.values() | unique(attribute='legend') %}
+                <div class="reason-entry">
+                    <span class="reason-code">{{ a.annotation }}</span>
+                    <span class="reason-text">{{ a.legend }}</span>
+                </div>
+            {% endfor %}
+        </div>
         </div>
     </div>
+</section>
+
+<section class="metrics-panel">
+    <div class="metrics-group">
+        <h3>Cluster Overview</h3>
+        <div class="metrics-grid">
+            <div class="metric">
+                <span class="metric-value" id="total-nodes">0</span>
+                <span class="metric-label">Total Nodes</span>
+            </div>
+            <div class="metric">
+                <span class="metric-value" id="unavailable-nodes">0</span>
+                <span class="metric-label">Down / Draining</span>
+            </div>
+            <div class="metric">
+                <span class="metric-value" id="total-cpus">0</span>
+                <span class="metric-label">Total CPUs</span>
+            </div>
+            <div class="metric">
+                <span class="metric-value" id="allocated-cpus">0</span>
+                <span class="metric-label">CPUs Allocated</span>
+            </div>
+            <div class="metric">
+                <span class="metric-value" id="total-gpus">0</span>
+                <span class="metric-label">Total GPUs</span>
+            </div>
+            <div class="metric">
+                <span class="metric-value" id="allocated-gpus">0</span>
+                <span class="metric-label">GPUs Allocated</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="metrics-divider"></div>
+
+    <div class="metrics-group">
+        <h3>Current View</h3>
+        <div class="metrics-grid">
+            <div class="metric">
+                <span class="metric-value" id="visible-nodes">0</span>
+                <span class="metric-label">Visible Nodes</span>
+            </div>
+            <div class="metric">
+                <span class="metric-value" id="visible-cpus">0</span>
+                <span class="metric-label">Visible CPUs</span>
+            </div>
+            <div class="metric">
+                <span class="metric-value" id="visible-gpus">0</span>
+                <span class="metric-label">Visible GPUs</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- Removing as I experiment with integrating the legend/annotations in with the dashboard section. 
+
+<section class="info-panels">
+    <div class="info-panel">
+        <h3>Resource Allocation Legend</h3>
+
+        <div class="legend-entries">
+        <div class="legend-entry">
+                <span class="legend-swatch cpu-other"></span>
+                <span>Resource Usage</span>
+        </div>
+
+        
+            <div class="legend-entry">
+                <span class="legend-swatch cpu-selected"></span>
+                <span>Resource usage matching filters</span>
+            </div>
+
+            <div class="legend-entry">
+                <span class="legend-swatch unallocated"></span>
+                <span>Unallocated resources</span>
+            </div>
+
+            <div class="legend-entry">
+                <span class="legend-swatch unavailable"></span>
+                <span>Down/draining node</span>
+            </div>
+        </div>
+    </div>
+    <div class="info-panel">
+        <h3>Node Annotations</h3>
+
+        <div class="reason-entries">
+            {% for a in system_customization.node_annotations.values() | unique(attribute='legend') %}
+                <div class="reason-entry">
+                    <span class="reason-code">{{ a.annotation }}</span>
+                    <span class="reason-text">{{ a.legend }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+-->
 
 </section>
 
@@ -59,7 +211,17 @@
 
         <section class="node-section">
 
-            <h2>{{ node_type.name }}</h2>
+            <div class="node-section-header">
+                <h2>{{ node_type.name }}</h2>
+
+                <div class="node-sort-control">
+                    <label>Sort:</label>
+                    <select class="node-sort">
+                        <option value="desc">Most utilized first</option>
+                        <option value="asc">Least utilized first</option>
+                    </select>
+                </div>
+            </div>
 
             {% for node in cluster_data.values() | sort(attribute='utilization', reverse=true) %}
                 {% if node.type == node_type_key %}
@@ -74,13 +236,15 @@
                         data-partitions='{{ node.PARTITIONS | tojson }}'
                         data-users='{{ node.USERS | tojson }}'
                         data-node-state="{{ node.state }}"
-                        data-node-type="{{ node.type }}"
+                        data-node-type="{{ system_customization.node_types[node.type].name }}"
                         data-node-reason="{{ node.reason or '' }}"
                         data-node-features='{{ node.features | tojson }}'
                         data-node-gres="{{ node.gres or '' }}"
                         data-node-annotation="{{ node.annotation or '' }}"
+                        data-node-modal-annotation="{{ node.modal_display_annotation or '' }}"
                         data-utilization="{{ node.utilization }}"
-                        data-gpu-utilization="{{ node.gpu_utilization if node.gpu_utilization is not none else '' }}">
+                        data-gpu-utilization="{{ node.gpu_utilization if node.gpu_utilization is not none else '' }}"
+                        data-node-jobs='{{ node.JOBS | tojson }}'>
 
                         <span class="node-name">
                             {{ node.name }}
@@ -163,18 +327,6 @@
 
     </section>
     <hl>
-    <section class="reason-legend">
-
-        <h3>Node Annotations</h3>
-
-        {% for a in system_customization.node_annotations.values() | unique(attribute='legend') %}
-            <div class="reason-entry">
-                <span class="reason-code">{{ a.annotation }}</span>
-                <span class="reason-text">{{ a.legend }}</span>
-            </div>
-        {% endfor %}
-
-    </section>
 
 </main>
 

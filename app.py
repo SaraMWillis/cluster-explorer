@@ -6,8 +6,8 @@ from cluster_explorer.slurm import scontrol
 from cluster_explorer.slurm.sinfo import get_partitions
 from cluster_explorer.formatting.compile_regex import compile_regex
 
-app = Flask(__name__)
-
+#app = Flask(__name__)
+app = Flask("cluster-explorer")
 
 
 @app.route("/")

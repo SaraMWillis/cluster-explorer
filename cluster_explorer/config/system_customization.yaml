@@ -24,6 +24,7 @@ job_settings:
         - "gres/gpu:nvidia_a100_80gb_pcie_3g.40gb?"
 node_annotations: 
     buy_in:
+        name: "Buy-in Node"
         sc_field: "partitions"
         sc_field_type: "set"
         sc_comparison: "equals"
@@ -33,6 +34,7 @@ node_annotations:
         annotation: "+"
         legend: "Buy-in nodes. Only accept high priority and windfall jobs."
     gpu_buy_in:
+        name: "Buy-in Node"
         sc_field: "partitions"
         sc_field_type: "set"
         sc_comparison: "equals"

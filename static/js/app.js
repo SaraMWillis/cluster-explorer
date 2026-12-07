@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const partitionSelect = document.getElementById("partition");
     const usernameInput = document.getElementById("username");
     const showMatchingNodes = document.getElementById("show-matching-nodes");
+    const hideFullyUtilized = document.getElementById("hide-fully-utilized");
+    const hideUnavailableNodes = document.getElementById("hide-unavailable-nodes");
 
     const nodeModal = document.getElementById("node-modal");
     const modalNodeName = document.getElementById("modal-node-name");
@@ -25,7 +27,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const reason = node.dataset.nodeReason;
         const features = JSON.parse(node.dataset.nodeFeatures);
         const gres = node.dataset.nodeGres;
-        const annotation = node.dataset.nodeAnnotation;
+        const annotation = node.dataset.nodeModalAnnotation;
 
         const totalCpus = Number(node.dataset.totalCpus);
         const allocatedCpus = Number(node.dataset.allocatedCpus);
@@ -35,13 +37,15 @@ document.addEventListener("DOMContentLoaded", function () {
         const allocatedGpus = Number(node.dataset.allocatedGpus);
         const gpuUtilization = node.dataset.gpuUtilization;
 
+        const jobs = JSON.parse(node.dataset.nodeJobs);
+
         modalNodeDetails.innerHTML = `
             <h3>Overview</h3>
 
             <div class="detail-grid">
                 <div>
                     <span class="detail-label">State</span>
-                    <span>${state}</span>
+                    <span>${state || "ONLINE"}</span>
                 </div>
                 <div>
                     <span class="detail-label">Node Type</span>
@@ -85,6 +89,47 @@ document.addEventListener("DOMContentLoaded", function () {
                     <span>${features.join(", ") || "None"}</span>
                 </div>
             </div>
+            <h3>Running Jobs</h3>
+
+            ${Object.keys(jobs).length > 0 ? `
+                <div class="jobs-table-container">
+                    <table class="jobs-table">
+                        <thead>
+                            <tr>
+                                <th>Job ID</th>
+                                <th>User</th>
+                                <th>Partition</th>
+                                <th>CPUs</th>
+                                <th>GPUs</th>
+                                <th>Restarts</th>
+                                <th>Expected End</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${Object.entries(jobs)
+                                .sort((a, b) => a[1].end_time - b[1].end_time)
+                                .map(([jobId, job]) => `
+                                    <tr>
+                                        <td>${jobId}</td>
+                                        <td>${job.user}</td>
+                                        <td>${job.partition}</td>
+                                        <td>${job.cpu_count}</td>
+                                        <td>${job.gpu_count}</td>
+                                        <td>${job.restarts}</td>
+                                        <td>${new Date(job.end_time * 1000).toLocaleString("en-US", {
+                                            month: "short",
+                                            day: "numeric",
+                                            hour: "numeric",
+                                            minute: "2-digit"
+                                        })}</td>
+                                    </tr>
+                                `).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            ` : `
+                <p class="no-jobs">No running jobs on this node.</p>
+            `}
         `;
 
         nodeModal.style.display = "flex";
@@ -123,6 +168,19 @@ document.addEventListener("DOMContentLoaded", function () {
         const selectedPartition = partitionSelect.value;
         const selectedUser = usernameInput.value.trim();
         const filterEnabled = showMatchingNodes.checked;
+        const hideFullyUtilizedNodes = hideFullyUtilized.checked;
+
+        const metrics = {
+            totalNodes: 0,
+            unavailableNodes: 0,
+            totalCpus: 0,
+            allocatedCpus: 0,
+            totalGpus: 0,
+            allocatedGpus: 0,
+            visibleNodes: 0,
+            visibleCpus: 0,
+            visibleGpus: 0
+        };
 
 
         // ---- Process each node ----
@@ -204,14 +262,53 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const hasSelection = selectedPartition !== "" || selectedUser !== "";
 
+            const cpuFull = allocatedCpus >= totalCpus;
+            const gpuFull = totalGpus > 0 && allocatedGpus >= totalGpus;
+
+            const isFullyUtilized = cpuFull || gpuFull;
+            const isUnavailable =
+                node.dataset.nodeState === "DOWN" ||
+                node.dataset.nodeState === "DRAIN";
+            
+                metrics.totalNodes++;
+                metrics.totalCpus += totalCpus;
+                metrics.allocatedCpus += allocatedCpus;
+                metrics.totalGpus += totalGpus;
+                metrics.allocatedGpus += allocatedGpus;
+
+                if (isUnavailable) {
+                    metrics.unavailableNodes++;
+                }
+
+
             const shouldHide =
-                filterEnabled &&
-                hasSelection &&
-                !hasMatchingAllocation;
+                (filterEnabled && hasSelection && !hasMatchingAllocation) ||
+                (hideFullyUtilizedNodes && isFullyUtilized) ||
+                (hideUnavailableNodes.checked && isUnavailable);
 
             node.style.display = shouldHide ? "none" : "";
+            // ---- Visible node metrics ----
+
+            if (!shouldHide) {
+                metrics.visibleNodes++;
+                metrics.visibleCpus += totalCpus;
+                metrics.visibleGpus += totalGpus;
+            }
 
         });
+
+        // ---- Update metrics display ----
+
+        document.getElementById("total-nodes").textContent = metrics.totalNodes;
+        document.getElementById("unavailable-nodes").textContent = metrics.unavailableNodes;
+        document.getElementById("total-cpus").textContent = metrics.totalCpus.toLocaleString();
+        document.getElementById("allocated-cpus").textContent = metrics.allocatedCpus.toLocaleString();
+        document.getElementById("total-gpus").textContent = metrics.totalGpus;
+        document.getElementById("allocated-gpus").textContent = metrics.allocatedGpus;
+
+        document.getElementById("visible-nodes").textContent = metrics.visibleNodes;
+        document.getElementById("visible-cpus").textContent = metrics.visibleCpus.toLocaleString();
+        document.getElementById("visible-gpus").textContent = metrics.visibleGpus;
 
 
         // ---- Hide empty node sections ----
@@ -229,7 +326,32 @@ document.addEventListener("DOMContentLoaded", function () {
             section.style.display = hasVisibleNodes ? "" : "none";
 
         });
+    }
+    function sortNodeSection(section) {
 
+        const sortSelect = section.querySelector(".node-sort");
+        const sortOrder = sortSelect.value;
+
+        const sectionNodes = Array.from(
+            section.querySelectorAll(".node")
+        );
+
+        sectionNodes.sort(function (a, b) {
+
+            const utilizationA = Number(a.dataset.utilization);
+            const utilizationB = Number(b.dataset.utilization);
+
+            if (sortOrder === "asc") {
+                return utilizationA - utilizationB;
+            }
+
+            return utilizationB - utilizationA;
+
+        });
+
+        sectionNodes.forEach(function (node) {
+            section.appendChild(node);
+        });
     }
 
 
@@ -242,8 +364,18 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     });
     showMatchingNodes.addEventListener("change", updateBars);
+    hideFullyUtilized.addEventListener("change", updateBars);
+    hideUnavailableNodes.addEventListener("change", updateBars);
 
+    sections.forEach(function (section) {
 
+    const sortSelect = section.querySelector(".node-sort");
+
+    sortSelect.addEventListener("change", function () {
+        sortNodeSection(section);
+    });
+
+});
     // ---- Initial display ----
 
     updateBars();

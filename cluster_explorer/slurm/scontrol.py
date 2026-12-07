@@ -91,11 +91,14 @@ def annotate_node(system_customization,node_data):
             actual_val = set(actual_val)
             if v["sc_comparison"] == "equals":
                 if set(v["sc_format"]) == actual_val:
-                    return v["annotation"]
+                    return v["annotation"],v["name"]
             if v["sc_comparison"] == "in":
                 if set(v["sc_format"]).issubset(actual_val):
-                    return v["annotation"]
-    return ""
+                    return v["annotation"], v["name"]
+    return "", ""
+
+
+
 
 def scontrol_show_nodes(system_customization):
     node_dict = dict({})
@@ -111,7 +114,8 @@ def scontrol_show_nodes(system_customization):
     down_int = 1
     for node in node_info:
         node_type, gpu_count, gpu_alloc = classify_node(system_customization,node)
-        annotation = annotate_node(system_customization,node)
+        annotation, annotate_name = annotate_node(system_customization,node)
+        modal_display_annotation = f"{annotation} {annotate_name}"
         if gpu_count != None:
             gpu_count = int(gpu_count)
         if gpu_alloc != None:
@@ -130,19 +134,20 @@ def scontrol_show_nodes(system_customization):
         if "DOWN" in state or "DRAIN" in state or "NOT_RESPONDING" in state:
             if "DRAIN" in state:
                 display_state = "DRAIN"
-            else:
+            elif "DOWN" in state:
                 display_state = "DOWN"
+    
 
             if reason not in reason_dict.keys():
                 reason_dict[reason] = str(down_int)
                 #display_state += f" [{down_int}]"
-                node_dict[hostname] = {"gres":node["gres"],"gres_used":node["gres_used"],"effective_cpus":node["effective_cpus"],"alloc_cpus":node["alloc_cpus"],"state":display_state,"reason":node["reason"],"features":node["features"],"type": node_type,"utilization": utilization,"allowed_partitions":  node["partitions"],"USERS": {},"PARTITIONS": {}, "node_code" : str(down_int), "name": node["name"], "gpus_on_node": gpu_count, "gpus_allocated": gpu_alloc, "gpu_utilization": gpu_utilization, "annotation" : annotation}
+                node_dict[hostname] = {"gres":node["gres"],"gres_used":node["gres_used"],"effective_cpus":node["effective_cpus"],"alloc_cpus":node["alloc_cpus"],"state":display_state,"reason":node["reason"],"features":node["features"],"type": node_type,"utilization": utilization,"allowed_partitions":  node["partitions"],"USERS": {},"PARTITIONS": {}, "JOBS": {}, "node_code" : str(down_int), "name": node["name"], "gpus_on_node": gpu_count, "gpus_allocated": gpu_alloc, "gpu_utilization": gpu_utilization, "annotation" : annotation,"modal_display_annotation":modal_display_annotation}
                 down_int +=1 
             else:
                 #display_state += f" [{reason_dict[reason]}]"
-                node_dict[hostname] = {"gres":node["gres"],"gres_used":node["gres_used"],"effective_cpus":node["effective_cpus"],"alloc_cpus":node["alloc_cpus"],"state":display_state,"reason":node["reason"],"features":node["features"],"type": node_type,"utilization": utilization,"allowed_partitions":  node["partitions"],"USERS": {},"PARTITIONS": {}, "node_code" : reason_dict[reason], "name": node["name"], "gpus_on_node": gpu_count, "gpus_allocated": gpu_alloc, "gpu_utilization": gpu_utilization, "annotation" : annotation}
+                node_dict[hostname] = {"gres":node["gres"],"gres_used":node["gres_used"],"effective_cpus":node["effective_cpus"],"alloc_cpus":node["alloc_cpus"],"state":display_state,"reason":node["reason"],"features":node["features"],"type": node_type,"utilization": utilization,"allowed_partitions":  node["partitions"],"USERS": {},"PARTITIONS": {}, "JOBS": {}, "node_code" : reason_dict[reason], "name": node["name"], "gpus_on_node": gpu_count, "gpus_allocated": gpu_alloc, "gpu_utilization": gpu_utilization, "annotation" : annotation,"modal_display_annotation":modal_display_annotation}
         else:
-            node_dict[hostname] = {"gres":node["gres"],"gres_used":node["gres_used"],"effective_cpus":node["effective_cpus"],"alloc_cpus":node["alloc_cpus"],"state":"","reason":node["reason"],"features":node["features"],"type": node_type,"utilization": utilization,"allowed_partitions":  node["partitions"],"USERS": {},"PARTITIONS": {}, "node_code" : None,"name": node["name"], "gpus_on_node": gpu_count, "gpus_allocated": gpu_alloc, "gpu_utilization": gpu_utilization, "annotation" : annotation}
+            node_dict[hostname] = {"gres":node["gres"],"gres_used":node["gres_used"],"effective_cpus":node["effective_cpus"],"alloc_cpus":node["alloc_cpus"],"state":"","reason":node["reason"],"features":node["features"],"type": node_type,"utilization": utilization,"allowed_partitions":  node["partitions"],"USERS": {},"PARTITIONS": {}, "JOBS": {}, "node_code" : None,"name": node["name"], "gpus_on_node": gpu_count, "gpus_allocated": gpu_alloc, "gpu_utilization": gpu_utilization, "annotation" : annotation, "modal_display_annotation":modal_display_annotation}
     
         
 
@@ -165,7 +170,12 @@ def scontrol_show_jobs(node_dict,system_customization):
             cpu_dist = i["job_resources"]["nodes"]["allocation"]
             gpu_field = system_customization["job_settings"]["gpu_field"]
             gpu_format = system_customization["job_settings"]["gpu_format"]
+
+            # For job dict
             restarts = i["restart_cnt"]
+            end_time = i["end_time"]["number"]
+
+
             for node in cpu_dist:
 
                 node_name = node["name"]
@@ -193,6 +203,13 @@ def scontrol_show_jobs(node_dict,system_customization):
                 else:
                     node_dict[node_name]["PARTITIONS"][partition]["cpu"] += cpu_count
                     node_dict[node_name]["PARTITIONS"][partition]["gpu"] += int(reserved_gpus)
+                node_dict[node_name]["JOBS"][job_id] = {"user" : user,
+                                                       "end_time": end_time,
+                                                       "restarts": restarts,
+                                                       "partition": partition,
+                                                       "cpu_count": cpu_count,
+                                                       "gpu_count": reserved_gpus}
+                
     return node_dict
 
 if __name__ == "__main__":
