@@ -31,24 +31,24 @@ and open a web browser on my local machine.
 
 The current application displays a labeled usage bar for each node on an HPC cluster. There is one bar for CPU usage and one bar for GPU usage (if applicable). The bars display the current hardware usage of each node and sorts the nodes by usage. The program comes with a yaml file that can be used to sort nodes into different types based on their properties (more information available on this further down on the page).
 
-Below shows the default view:
+Below shows the default view of the header, dashboard, and numerical overview:
 
-<img width="1175" height="640" alt="standard_view" src="https://github.com/user-attachments/assets/1aca5a15-4016-47c8-b7b3-615f2967b459" />
+<img width="1473" height="754" alt="Screenshot 2026-12-07 at 4 06 58 PM" src="https://github.com/user-attachments/assets/0f3a06da-d51c-4616-a598-0efff9736da0" />
 
-There are filters that can be used to highlight resources that are in use by a given partition, or by a given user. When both a user and partition are supplied, the resources of the intersection of those (i.e., by the given user using the selected partition) are highlighted. There is an option to filter your results to only display the nodes containing highlighted resources:
+There are filters that can be used to highlight resources that are in use by a given partition, or by a given user. When both a user and partition are supplied, the resources of the intersection of those (i.e., the given user using the selected partition) are highlighted. There is an option to filter your results to only display the nodes containing highlighted resources, as well as to exclude any down/draining nodes and fully utilized nodes. For example, querying the `gpu_standard` partition on our cluster, and excluding all non-matching resources:
 
-<img width="1279" height="736" alt="filtered_view" src="https://github.com/user-attachments/assets/f0524400-5c6f-48d7-8b5d-4ce47b4befff" />
+<img width="1407" height="598" alt="Screenshot 2026-12-07 at 4 09 23 PM" src="https://github.com/user-attachments/assets/6a76da8e-c1fd-4b5a-a78c-870ac8673819" />
 
-I am currently working on an option to click a node to display more detailed information about it:
+A recent addition is the ability to click on a node in the node view to get more detailed information:
 
-<img width="1224" height="735" alt="single-node-view" src="https://github.com/user-attachments/assets/ff91b502-d1fe-4ee6-8216-a0c4dfda0f43" />
+<img width="836" height="802" alt="Screenshot 2026-12-07 at 4 11 33 PM" src="https://github.com/user-attachments/assets/de7e99ed-42d7-4408-9b87-d976dca4bcb4" />
 
-These features are all in the beta stage. I'll include planned developments below.
+The jobs are sorted by expected end date so users can get a feel for when resources might be opening up on specific hardware. 
 
 ## Future Plans
 
 - [ ] The colors are in their preliminary stages. I'd like to work on getting these squared away to make the application and highlighting as easy to parse as possible.
-- [ ] I need to update `scontrol.py` to collect job information to include in the individual node display.
+- [x] I need to update `scontrol.py` to collect job information to include in the individual node display.
 - [ ] I'm considering adding the option to select multiple partitions, which will require multiple colors. I'm not sure whether this will be a useful feature or not.
 - [ ] The node sorting and annotation functions need work. I want to make the yaml file more flexible by allowing different types of comparisons to classify node types. As an example, here's how our high memory nodes are classified:
 
@@ -65,66 +65,4 @@ this directs the application to search the output of `scontrol show nodes --all 
 - [ ] Eventually, I want to work on making this integrate with Open OnDemand so our community can use it. This will require certain changes to the current workflow. The one in particular I have in mind is having the application refresh the system data every 10 minutes or so, making it so it doesn't refresh whenever a user opens the application (essentially DDoSing our system). 
 
 
-## The yaml File
 
-As stated, this project is very much in beta. Right now, the yaml file that allows for custom configuration looks like:
-
-```yaml
-node_types:
-    default: 
-        name: "Standard Nodes"
-    gpu_nodes:
-        name: "GPU Nodes"
-        sc_node_field: "gres"
-        sc_node_usage_field: "gres_used"
-        sc_node_format:
-            - "gpu:volta?(*)" 
-            - "gpu:nvidia_a100_80gb_pcie_3g.40gb?(*)"
-    high_memory:
-        name: "High Memory Nodes"
-        sc_node_field: "features"
-        sc_node_field_type: "set"
-        sc_node_format: "hi_mem"
-        sc_node_comparison: "in"
-job_settings:
-    gpu_field: "tres_per_node"
-    gpu_format:
-        - "gpu:volta?(*)" 
-        - "gpu:nvidia_a100_80gb_pcie_3g.40gb?(*)"
-        - "gres/gpu:volta?"
-        - "gres/gpu?"
-        - "gres/gpu:nvidia_a100_80gb_pcie_3g.40gb?"
-node_annotations: 
-    buy_in:
-        sc_field: "partitions"
-        sc_field_type: "set"
-        sc_comparison: "equals"
-        sc_format: 
-            - "high_priority"
-            - "windfall"
-        annotation: "+"
-        legend: "Buy-in nodes. Only accept high priority and windfall jobs."
-    gpu_buy_in:
-        sc_field: "partitions"
-        sc_field_type: "set"
-        sc_comparison: "equals"
-        "sc_format":
-            - "gpu_high_priority"
-            - "gpu_windfall"
-        annotation: "+"
-        legend: "Buy-in nodes. Only accept high priority and windfall jobs."
-```
-
-This allows the user to annotate nodes and sort them based on certain criteria. For example, our GPU nodes are defined with the following:
-
-```yaml
-gpu_nodes:
-  name: "GPU Nodes"
-  sc_node_field: "gres"
-  sc_node_usage_field: "gres_used"
-  sc_node_format:
-    - "gpu:volta?(*)" 
-    - "gpu:nvidia_a100_80gb_pcie_3g.40gb?(*)"
-```
-
-which directs the system to look in the `scontrol show nodes --all --yaml` output for the key `gres` to determine whether a node has GPUs or not. The usage is defined by the key `gres_used`, and the formatting for both essentially is a simplified regex (compiled to actual regex when the application is run). Since GPU usage and definitions can vary so wildly, I wanted to give myself less work by allowing myself to use more of a wildcard approach to counting GPUs. I'll include more detailed information on how this works once I get further into the project. 
