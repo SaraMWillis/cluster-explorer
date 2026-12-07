@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-import subprocess, json, sys, re
+import subprocess, json, sys, re, os
 from cluster_explorer.formatting.compile_regex import compile_regex
 
 
@@ -100,10 +100,13 @@ def annotate_node(system_customization,node_data):
 
 
 
-def scontrol_show_nodes(system_customization):
+def scontrol_show_nodes(system_customization,conf_file):
     node_dict = dict({})
     reason_dict = {}
-    p = subprocess.Popen(['scontrol show nodes --all -d --json'],stdout=subprocess.PIPE,shell=True)
+    if conf_file != None:
+        p = subprocess.Popen([f'SLURM_CONF={conf_file} scontrol show nodes --all -d --json'],stdout=subprocess.PIPE,shell=True)
+    else:
+        p = subprocess.Popen(['scontrol show nodes --all -d --json'],stdout=subprocess.PIPE,shell=True)
     out,err = p.communicate()
     if err != None and err.decode("utf-8",'ignore') != "":
         print("Oops, something has gone wrong!")
@@ -153,8 +156,13 @@ def scontrol_show_nodes(system_customization):
 
     return node_dict, reason_dict
 
-def scontrol_show_jobs(node_dict,system_customization):
-    p = subprocess.Popen(['scontrol show jobs --all -d --json'],stdout=subprocess.PIPE,shell=True)
+def scontrol_show_jobs(node_dict,system_customization,conf_file):
+    env = os.environ.copy()
+    env["SLURM_CONF"] = conf_file
+    if conf_file != None:
+        p = subprocess.Popen([f'SLURM_CONF={conf_file} scontrol show jobs --all -d --json'],stdout=subprocess.PIPE,shell=True)
+    else:
+        p = subprocess.Popen(['scontrol show jobs --all -d --json'],stdout=subprocess.PIPE,shell=True)
     out,err = p.communicate()
     if err != None and err.decode("utf-8",'ignore') != "":
         print("Oops, something has gone wrong!")

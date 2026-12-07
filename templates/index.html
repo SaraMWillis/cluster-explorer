@@ -19,17 +19,39 @@
 <header class="page-header">
     <center>
     <h1>Cluster Explorer</h1>
-    <p>University of Arizona Research Computing</p>
+        <p>{{ system_customization.institution }}</p>
     </center>
 </header>
 
 <main>
 
+    {% if error_message %}
+    <div class="error-message">
+        {{ error_message }}
+    </div>
+    {% else %}
+
+
 <section class="dashboard">
     <strong><span style="color: var(--dashboard-header);">Filters</span></strong>
     
     <div class="dashboard-controls">
+        
+        {% if clusters|length > 1 %}
         <div class="dashboard-filter">
+            <label for="cluster-select">Cluster:</label>
+            <select id="cluster-select">
+                {% for cluster_id, cluster in clusters.items() %}
+                    <option value="{{ cluster_id }}"
+                        {% if cluster_id == selected_cluster %}selected{% endif %}>
+                        {{ cluster.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        <div class="dashboard-filter">
+            
             <label for="partition">Partition:</label>
             <select id="partition" name="partition">
             <option value="">All Partitions</option>
@@ -347,6 +369,6 @@
     </div>
 
 </div>
-
+{% endif %}
 </body>
 </html>

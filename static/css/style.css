@@ -33,7 +33,7 @@
     --dashboard-background: var(--ua-cloud);
     --legend-background: rgba(252, 252, 252, 0.85);
     --modal-background: rgba(237, 237, 237, 0.7);
-    --reason-background: var(--ua-caliche)
+    --reason-background: var(--ua-cloud);
 
 
     /* ---- Text ---- */
@@ -49,6 +49,7 @@
     --dashboard-label: var(--ua-blue);
 
     --modal-h3: var(--ua-arroyo);
+    --modal-hover: var(--light);
 
     /* ---- Borders ---- */
     --border: #c2d0d7;

@@ -1,3 +1,8 @@
+institution: "University of Arizona Research Computing"
+clusters:
+    puma:
+        name: "Puma"
+        conf_file: null #"/etc/slurm-puma/slurm.conf"
 node_types:
     default: 
         name: "Standard Nodes"

@@ -31,13 +31,17 @@
     font-size: 14px;
 }
 
-.dashboard-filter select {
+.dashboard-filter select,
+.dashboard-filter input[type="text"] {
     background-color: #ffffff;
     color: #323234;
     border: 1px solid #515665;
     border-radius: 4px;
     padding: 7px 10px;
+    font-family: inherit;
     font-size: 14px;
+    font-weight: normal;
+    box-sizing: border-box;
 }
 
 

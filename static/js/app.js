@@ -354,6 +354,18 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    const clusterSelect = document.getElementById("cluster-select");
+
+    if (clusterSelect) {
+        clusterSelect.addEventListener("change", function () {
+            const selectedCluster = this.value;
+
+            const url = new URL(window.location.href);
+            url.searchParams.set("cluster", selectedCluster);
+
+            window.location.href = url.toString();
+        });
+    }
 
     // ---- Event listeners ----
 
