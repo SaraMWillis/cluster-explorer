@@ -2,7 +2,7 @@
 
 ## Documentation
 
-I'm currently working on creating a Zensical site to document usage, installation, OnDemand Integration, and customization. The site currently hosts a demo of the app so you can tinker with it using sample data. This site is incomplete as I'm actively working to add content.
+I'm currently working on creating a Zensical site to document usage, installation, OnDemand Integration, and customization. The site currently hosts a demo of the app so you can tinker with it using sample data. This site is incomplete as I'm actively working to add content. The site can be found here: https://saramwillis.github.io/cluster-explorer-docs/
 
 ## Overview 
 
