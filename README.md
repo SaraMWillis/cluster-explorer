@@ -1,5 +1,9 @@
 # Cluster Explorer
 
+## Documentation
+
+I'm currently working on creating a Zensical site to document usage, installation, OnDemand Integration, and customization. The site currently hosts a demo of the app so you can tinker with it using sample data. This site is incomplete as I'm actively working to add content.
+
 This project is still very much in beta. It's a shiny redesign of a separate CLI that I made called [nodes-busy](https://github.com/SaraMWillis/slurm-wrappers) that I got partway through refactoring, then dropped the ball on. 
 
 For a redesign, I wanted to:
